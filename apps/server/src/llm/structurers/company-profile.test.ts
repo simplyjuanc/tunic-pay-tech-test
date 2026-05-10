@@ -54,7 +54,7 @@ describe("structureProfile", () => {
   it("resolves with valid profile on first attempt", async () => {
     callLLMMock.mockResolvedValueOnce({ data: validProfile, completionTokens: 100 });
 
-    const result = await structureProfile({ ch: {}, insolvency: {} }, mockCompany, "qid-1");
+    const result = await structureProfile({ profile: {}, insolvency: {} }, mockCompany, "qid-1");
 
     expect(result).toEqual(validProfile);
     expect(callLLMMock).toHaveBeenCalledTimes(1);
@@ -66,7 +66,7 @@ describe("structureProfile", () => {
     // Second call: valid profile
     callLLMMock.mockResolvedValueOnce({ data: validProfile, completionTokens: 110 });
 
-    const result = await structureProfile({ ch: {}, insolvency: {} }, mockCompany, "qid-2");
+    const result = await structureProfile({ profile: {}, insolvency: {} }, mockCompany, "qid-2");
 
     expect(result).toEqual(validProfile);
     expect(callLLMMock).toHaveBeenCalledTimes(2);
@@ -76,7 +76,7 @@ describe("structureProfile", () => {
     callLLMMock.mockResolvedValue({ data: { company: {} }, completionTokens: 70 });
 
     await expect(
-      structureProfile({ ch: {}, insolvency: {} }, mockCompany, "qid-3")
+      structureProfile({ profile: {}, insolvency: {} }, mockCompany, "qid-3")
     ).rejects.toThrow("LLM structuring failed after retry");
 
     expect(callLLMMock).toHaveBeenCalledTimes(2);

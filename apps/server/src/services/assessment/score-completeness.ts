@@ -1,5 +1,7 @@
 import type { BlockCompleteness, CompanyProfile } from "@tunic/models";
 
+// Ruleset for scoring completeness of a company profile based on presence of key data points. 
+// Each block is scored as 0 or 1, and the overall score is the average of the blocks.
 export function scoreCompleteness(profile: CompanyProfile): {
   overall: number;
   byBlock: BlockCompleteness;

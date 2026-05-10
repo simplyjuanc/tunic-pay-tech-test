@@ -30,12 +30,13 @@ export async function runAssessment(
 ): Promise<AssessmentResult> {
   const sourceResults = await runSources(company, sources);
 
-  const chResult = sourceResults.find((r) => r.source === "companies_house");
-  const insolvencyResult = sourceResults.find((r) => r.source === "insolvency_register");
-  const webResult = sourceResults.find((r) => r.source === "web_search");
+  const roleMap = new Map(sources.map((src, i) => [src.role, sourceResults[i]]));
+  const profileResult = roleMap.get("company_profile");
+  const insolvencyResult = roleMap.get("insolvency");
+  const webResult = roleMap.get("web_search");
 
   const profile = await structureProfile(
-    { ch: chResult?.raw ?? null, insolvency: insolvencyResult?.raw ?? null },
+    { profile: profileResult?.raw ?? null, insolvency: insolvencyResult?.raw ?? null },
     company,
     queryId,
   );
@@ -74,12 +75,7 @@ async function runSources(
   const sourcePromises = sources.map((source) =>
     Promise.race([
       source.run(company),
-      new Promise<SourceResult>((resolve) =>
-        setTimeout(
-          () => resolve({ source: source.name, status: "timeout", raw: null }),
-          source.timeoutMs,
-        ),
-      ),
+      resolveSourceTimeout(source),
     ]),
   );
 
@@ -92,3 +88,13 @@ async function runSources(
     return { source: sources[i].name, status: "error" as const, raw: null };
   });
 }
+
+
+function resolveSourceTimeout(source: DataSource): Promise<SourceResult> {
+  return new Promise<SourceResult>((resolve) => setTimeout(
+    () => resolve({ source: source.name, status: "timeout", raw: null }),
+    source.timeoutMs
+  )
+  );
+}
+

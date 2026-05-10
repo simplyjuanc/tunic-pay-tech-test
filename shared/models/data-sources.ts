@@ -10,8 +10,11 @@ export const SourceResultSchema = z
   .openapi({ title: 'SourceResult', description: 'Raw result returned by a data source' })
 export type SourceResult = z.infer<typeof SourceResultSchema>
 
+export type DataSourceRole = 'company_profile' | 'insolvency' | 'web_search'
+
 export interface DataSource {
   name: string
+  role: DataSourceRole
   timeoutMs: number
   run: (company: ResolvedCompany) => Promise<SourceResult>
 }

@@ -15,6 +15,7 @@ const MOCK_RESULTS: WebSearchResult[] = [
 
 export const webSearchSource: DataSource = {
   name: "web_search",
+  role: "web_search",
   timeoutMs: 8000,
   run: async (_company) => {
     return { source: "web_search", status: "ok", raw: MOCK_RESULTS };

@@ -3,7 +3,7 @@ import { buildStructureProfilePrompt } from "../prompts/company-profile.prompt.j
 import { structureWithRetry } from "../pipeline.js";
 
 export async function structureProfile(
-  raw: { ch: unknown; insolvency: unknown },
+  raw: { profile: unknown; insolvency: unknown },
   company: ResolvedCompany,
   queryId: string
 ): Promise<CompanyProfile> {

@@ -9,7 +9,7 @@ const TEMPLATE = loadTemplate("structure-profile.txt");
 
 export type StructureProfileParams = {
   company: ResolvedCompany;
-  raw: { ch: unknown; insolvency: unknown };
+  raw: { profile: unknown; insolvency: unknown };
   correctionFeedback?: string;
 };
 

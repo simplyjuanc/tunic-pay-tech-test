@@ -68,6 +68,7 @@ export function computeRisk(profile: CompanyProfile): RiskAssessment {
     .filter((check) => check.check(profile))
     .map((check) => ({ id: check.id, label: check.label, severity: check.severity }));
 
+  // Additive scoring based on severity of risk factors, capped at 100
   const score = Math.min(
     factors.reduce((sum, f) => sum + POINTS[f.severity], 0),
     100,

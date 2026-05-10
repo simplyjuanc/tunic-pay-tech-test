@@ -80,6 +80,7 @@ describe("timeout helper", () => {
   it("wins the race against a slow source and returns timeout status", async () => {
     const slowSource: DataSource = {
       name: "slow",
+      role: "company_profile",
       timeoutMs: 100,
       run: () => new Promise((resolve) => setTimeout(resolve, 2000)) as never,
     };
