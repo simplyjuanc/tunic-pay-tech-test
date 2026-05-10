@@ -4,8 +4,8 @@ import { cors } from 'hono/cors'
 import { notFound, onError } from 'stoker/middlewares'
 import { defaultHook } from 'stoker/openapi'
 import { healthRouter } from './router/health.js'
-
-
+import { searchRouter } from './router/search.js'
+import { assessRouter } from './router/assess.js'
 
 const app = new OpenAPIHono({defaultHook})
 
@@ -24,8 +24,9 @@ app.use(
   }),
 );
 
-
 app.route("/api/health", healthRouter);
+app.route("/api/v1/search", searchRouter);
+app.route("/api/v1/assess", assessRouter);
 
 
 serve({

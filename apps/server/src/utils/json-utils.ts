@@ -1,7 +1,7 @@
 import type { ZodObject } from "zod";
 
 export function toJsonBody(
-  schema: ZodObject<NonNullable<any>>,
+  schema: ZodObject<NonNullable<unknown>>,
   description: string,
 ) {
   return {

@@ -3,7 +3,7 @@ import { HealthResponseSchema } from "@tunic/models";
 
 const healthRoute = createRoute({
   tags: ["Health"],
-  path: `/`,
+  path: "/",
   method: "get",
   responses: {
     200: {
