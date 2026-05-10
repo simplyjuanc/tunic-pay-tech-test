@@ -1,3 +1,4 @@
+export * from './health.js'
 export * from './adverse-media.js'
 export * from './company-candidate.js'
 export * from './company-profile.js'

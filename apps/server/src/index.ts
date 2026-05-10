@@ -1,0 +1,36 @@
+import { serve } from '@hono/node-server'
+import { OpenAPIHono } from '@hono/zod-openapi'
+import { cors } from 'hono/cors'
+import { notFound, onError } from 'stoker/middlewares'
+import { defaultHook } from 'stoker/openapi'
+import { healthRouter } from './router/health.js'
+
+
+
+const app = new OpenAPIHono({defaultHook})
+
+app.notFound(notFound)
+app.onError(onError)
+
+// Very permissive CORS policy - use only in localhost
+app.use(
+  "/*",
+  cors({
+    origin: "*",
+    allowMethods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
+    exposeHeaders: ["Content-Length"],
+    credentials: true,
+  }),
+);
+
+
+app.route("/api/health", healthRouter);
+
+
+serve({
+  fetch: app.fetch,
+  port: 3000
+}, (info) => {
+  console.log(`Server is running on http://localhost:${info.port}`)
+})
