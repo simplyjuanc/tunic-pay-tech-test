@@ -59,10 +59,10 @@ describe("webSearchSource", () => {
     const result = await webSearchSource.run(mockCompany);
     const parsed = WebSearchResultSchema.array().safeParse(result.raw);
     expect(parsed.success).toBe(true);
-    expect(parsed.data!.length).toBeGreaterThan(0);
-    expect(parsed.data![0]).toHaveProperty("url");
-    expect(parsed.data![0]).toHaveProperty("title");
-    expect(parsed.data![0]).toHaveProperty("snippet");
+    expect(parsed.data?.length).toBeGreaterThan(0);
+    expect(parsed.data?.[0]).toHaveProperty("url");
+    expect(parsed.data?.[0]).toHaveProperty("title");
+    expect(parsed.data?.[0]).toHaveProperty("snippet");
   });
 });
 

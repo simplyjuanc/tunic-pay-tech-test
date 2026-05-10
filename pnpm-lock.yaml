@@ -8,7 +8,7 @@ importers:
 
   .: {}
 
-  apps/.tanstack_client:
+  apps/client:
     dependencies:
       '@tailwindcss/vite':
         specifier: ^4.1.18
@@ -25,6 +25,9 @@ importers:
       '@tanstack/router-plugin':
         specifier: ^1.132.0
         version: 1.167.35(@tanstack/react-router@1.169.2(react-dom@19.2.6(react@19.2.6))(react@19.2.6))(vite@8.0.11(@types/node@22.19.18)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.8.4))
+      '@tunic/models':
+        specifier: workspace:*
+        version: link:../../shared/models
       lucide-react:
         specifier: ^0.545.0
         version: 0.545.0(react@19.2.6)

@@ -1,6 +1,6 @@
 packages:
   - 'apps/server'
-  - 'apps/.tanstack_client'
+  - 'apps/client'
   - 'shared/models'
 
 onlyBuiltDependencies:
