@@ -7,7 +7,7 @@ import {
 import { z } from "zod";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { toJsonBody } from "../utils/json-utils.js";
-import { companiesHouseStrategy } from "../data-sources/strategies/companies-house.js";
+import { getStrategy } from "../services/search/registry.js";
 
 const searchRoute = createRoute({
   tags: ["Search"],
@@ -32,17 +32,21 @@ const searchRoute = createRoute({
 
 const searchHandler: RouteHandler<typeof searchRoute> = async (c) => {
   const body = c.req.valid("json");
+
+  const strategy = getStrategy(body.jurisdiction);
+  if (!strategy) {
+    return c.json({ error: `Unsupported jurisdiction: ${body.jurisdiction}` }, HttpStatusCodes.BAD_REQUEST);
+  }
+
   let candidates: Awaited<CompanyCandidate[]> = [];
 
   if (body.registration_number) {
-    const company = await companiesHouseStrategy.resolveByRegistrationNumber(
-      body.registration_number,
-    );
+    const company = await strategy.resolveByRegistrationNumber(body.registration_number);
     if (company) {
       candidates = [{ ...company, status: "active" as const, incorporated_on: null }];
     }
   } else if (body.company_name) {
-    candidates = await companiesHouseStrategy.searchByName(body.company_name);
+    candidates = await strategy.searchByName(body.company_name);
   }
 
   return c.json({ candidates }, HttpStatusCodes.OK);

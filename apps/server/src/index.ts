@@ -6,9 +6,14 @@ import { defaultHook } from 'stoker/openapi'
 import { healthRouter } from './router/health.js'
 import { searchRouter } from './router/search.js'
 import { assessRouter } from './router/assess.js'
+import { logger as configLogger } from 'hono/logger'
 
 const app = new OpenAPIHono({defaultHook})
 
+
+
+
+app.use(configLogger())
 app.notFound(notFound)
 app.onError(onError)
 

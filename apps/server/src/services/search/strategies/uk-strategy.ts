@@ -1,5 +1,5 @@
 import type { JurisdictionStrategy, CompanyCandidate } from "@tunic/models";
-import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILE, CHCompanyProfileSchema } from "./companies-house.mocks.js";
+import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILE, CHCompanyProfileSchema } from "../sources/companies-house.mocks.js";
 
 function mapStatus(s: string): CompanyCandidate["status"] {
   return KNOWN_STATUSES.includes(s as (typeof KNOWN_STATUSES)[number])
@@ -16,7 +16,7 @@ function mapSearchItem(item: CHSearchItem): CompanyCandidate {
   };
 }
 
-export const companiesHouseStrategy: JurisdictionStrategy = {
+export const ukCompaniesSearchStrategy: JurisdictionStrategy = {
   async searchByName(_name) {
     return STUB_SEARCH_RESPONSE.items
       .map((raw) => CHSearchItemSchema.safeParse(raw))
@@ -26,7 +26,7 @@ export const companiesHouseStrategy: JurisdictionStrategy = {
 
   async resolveByRegistrationNumber(n) {
     if (n !== "14582362") return null; // Only stubbed company resolves to a profile
-    return companiesHouseStrategy.normalise(STUB_COMPANY_PROFILE);
+    return ukCompaniesSearchStrategy.normalise(STUB_COMPANY_PROFILE);
   },
 
   normalise(raw) {

@@ -1,5 +1,5 @@
 import type { DataSource } from "@tunic/models";
-import { STUB_COMPANY_PROFILE, STUB_FILINGS, STUB_OFFICERS } from "../strategies/companies-house.mocks.js";
+import { STUB_COMPANY_PROFILE, STUB_OFFICERS, STUB_FILINGS } from "./companies-house.mocks.js";
 
 
 export const companiesHouseSource: DataSource = {
