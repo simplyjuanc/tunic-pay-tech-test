@@ -14,7 +14,7 @@
     "outDir": "./dist"
   },
   "references": [
-    { "path": "../../shared/models" }
+    { "path": "../../packages/models" }
   ],
   "exclude": ["node_modules"]
 }

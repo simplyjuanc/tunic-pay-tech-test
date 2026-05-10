@@ -19,7 +19,7 @@ function mapSearchItem(item: CHSearchItem): CompanyCandidate {
   };
 }
 
-export const ukCompaniesSearchStrategy: JurisdictionStrategy = {
+export const ukSearchStrategy: JurisdictionStrategy = {
   sources: [companiesHouseSource, insolvencySource, webSearchSource],
 
   async searchByName(_name) {
@@ -31,7 +31,7 @@ export const ukCompaniesSearchStrategy: JurisdictionStrategy = {
 
   async resolveByRegistrationNumber(n) {
     if (n !== "14582362") return null; // Only stubbed company resolves to a profile
-    return ukCompaniesSearchStrategy.normalise(STUB_COMPANY_PROFILE);
+    return ukSearchStrategy.normalise(STUB_COMPANY_PROFILE);
   },
 
   normalise(raw) {

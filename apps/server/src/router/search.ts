@@ -41,13 +41,13 @@ const searchHandler: RouteHandler<typeof searchRoute> = async (c) => {
     return c.json({ error: `Unsupported jurisdiction: ${body.jurisdiction}` }, HttpStatusCodes.BAD_REQUEST);
   }
 
-  const candidates: CompanyCandidate[] = await fetchCandidatesFromName(body, strategy);
+  const candidates: CompanyCandidate[] = await fetchCandidates(body, strategy);
 
   return c.json({ candidates }, HttpStatusCodes.OK);
 };
 
 
-async function fetchCandidatesFromName(body: CompanySearchRequest, strategy: JurisdictionStrategy) {
+async function fetchCandidates(body: CompanySearchRequest, strategy: JurisdictionStrategy) {
   let candidates: CompanyCandidate[] = [];
 
   if (body.registration_number) {

@@ -192,3 +192,34 @@ describe("POST /assess — SSE stream (cache hit)", () => {
     expect(events[1]).toEqual({ type: "done" });
   });
 });
+
+describe("POST /assess — SSE stream (errors)", () => {
+  it("emits an error event when runAssessment throws", async () => {
+    vi.mocked(getStrategy).mockReturnValue(makeStrategy());
+    vi.mocked(runAssessment).mockRejectedValue(new Error("network failure"));
+
+    const res = await postAssess(validBody);
+    const events = parseSSEEvents(await res.text());
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ type: "error", message: expect.stringMatching(/failed/i) });
+  });
+
+  it("emits a timeout error event when runAssessment exceeds the deadline", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(getStrategy).mockReturnValue(makeStrategy());
+      vi.mocked(runAssessment).mockImplementation(() => new Promise(() => {})); // never resolves
+
+      const resPromise = postAssess(validBody);
+      await vi.advanceTimersByTimeAsync(30_001);
+      const res = await resPromise;
+      const events = parseSSEEvents(await res.text());
+
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({ type: "error", message: expect.stringMatching(/timed out/i) });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

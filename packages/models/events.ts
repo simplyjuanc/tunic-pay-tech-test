@@ -25,7 +25,15 @@ export const DoneEventSchema = z
   .openapi({ title: 'DoneEvent', description: 'Emitted when the assessment stream is complete' })
 export type DoneEvent = z.infer<typeof DoneEventSchema>
 
+export const ErrorEventSchema = z
+  .object({
+    type: z.literal('error'),
+    message: z.string(),
+  })
+  .openapi({ title: 'ErrorEvent', description: 'Emitted when the assessment fails or times out' })
+export type ErrorEvent = z.infer<typeof ErrorEventSchema>
+
 export const AssessmentEventSchema = z
-  .discriminatedUnion('type', [SourceCompleteEventSchema, ResultEventSchema, DoneEventSchema])
+  .discriminatedUnion('type', [SourceCompleteEventSchema, ResultEventSchema, DoneEventSchema, ErrorEventSchema])
   .openapi({ title: 'AssessmentEvent', description: 'Union of all SSE events emitted during a risk assessment' })
 export type AssessmentEvent = z.infer<typeof AssessmentEventSchema>

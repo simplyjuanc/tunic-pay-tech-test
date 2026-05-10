@@ -19,6 +19,8 @@ import {
   setCachedCompany,
 } from "../store/store.js";
 
+const ASSESSMENT_TIMEOUT_MS = 30_000;
+
 // OpenAPIHono actually does not support streaming events...
 export const assessRouter = new Hono().post("/", async (c) => {
   const body = await c.req.json();
@@ -36,7 +38,7 @@ export const assessRouter = new Hono().post("/", async (c) => {
   }
   if (!getCachedCompany(cacheKey)) setCachedCompany(cacheKey, company);
 
-  return streamSSE(c, (stream) => streamAssessment(stream, company, strategy, cacheKey));
+  return streamSSE(c, (stream) => streamAssessment(stream, company, strategy, cacheKey, ASSESSMENT_TIMEOUT_MS));
 });
 
 
@@ -45,6 +47,7 @@ async function streamAssessment(
   company: ResolvedCompany,
   strategy: JurisdictionStrategy,
   cacheKey: string,
+  timeoutMs: number,
 ) {
   const queryId = crypto.randomUUID();
   const cached = getCachedAssessment(cacheKey);
@@ -53,12 +56,38 @@ async function streamAssessment(
   if (cached) {
     result = cached;
   } else {
-    result = await runAssessment(
-      company,
-      strategy.sources,
-      queryId,
-      (event: SourceCompleteEvent) => stream.writeSSE({ data: JSON.stringify(event) }),
-    );
+    const abortController = new AbortController();
+    const timer = setTimeout(() => abortController.abort(), timeoutMs);
+
+    try {
+      result = await Promise.race([
+        runAssessment(
+          company,
+          strategy.sources,
+          queryId,
+          (event: SourceCompleteEvent) => stream.writeSSE({ data: JSON.stringify(event) }),
+        ),
+        new Promise<never>((_, reject) =>
+          abortController.signal.addEventListener("abort", () =>
+            reject(new Error("timeout")),
+          ),
+        ),
+      ]);
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.message === "timeout";
+      await stream.writeSSE({
+        data: JSON.stringify({
+          type: "error",
+          message: isTimeout
+            ? "Assessment timed out. Please try again."
+            : "Assessment failed. Please try again.",
+        }),
+      });
+      return;
+    } finally {
+      clearTimeout(timer);
+    }
+
     setCachedAssessment(cacheKey, result);
   }
 

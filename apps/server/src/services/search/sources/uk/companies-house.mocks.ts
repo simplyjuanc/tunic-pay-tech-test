@@ -50,8 +50,34 @@ export const STUB_SEARCH_RESPONSE: { items: CHSearchItem[]; total_results: numbe
       },
       links: { self: "/company/14582362" },
     },
+    {
+      title: "ACME CORP LTD",
+      company_number: "15234567",
+      company_status: "active",
+      company_type: "ltd",
+      date_of_creation: "2022-06-20",
+      address: {
+        address_line_1: "10 Downing Street",
+        locality: "London",
+        postal_code: "SW1A 2AA",
+      },
+      links: { self: "/company/15234567" },
+    },
+    {
+      title: "TECH INNOVATIONS PLC",
+      company_number: "16789012",
+      company_status: "active",
+      company_type: "plc",
+      date_of_creation: "2021-03-10",
+      address: {
+        address_line_1: "Silicon Valley House, 123 Tech Road",
+        locality: "Manchester",
+        postal_code: "M1 1AD",
+      },
+      links: { self: "/company/16789012" },
+    },
   ],
-  total_results: 1,
+  total_results: 3,
 };
 
 export const STUB_COMPANY_PROFILE: CHCompanyProfile = {
