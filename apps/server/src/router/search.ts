@@ -3,6 +3,8 @@ import {
   CompanySearchRequestSchema,
   CompanySearchResponseSchema,
   type CompanyCandidate,
+  type CompanySearchRequest,
+  type JurisdictionStrategy,
 } from "@tunic/models";
 import { z } from "zod";
 import * as HttpStatusCodes from "stoker/http-status-codes";
@@ -31,25 +33,34 @@ const searchRoute = createRoute({
 });
 
 const searchHandler: RouteHandler<typeof searchRoute> = async (c) => {
-  const body = c.req.valid("json");
+  const body = c.req.valid("json") satisfies CompanySearchRequest;
 
   const strategy = getStrategy(body.jurisdiction);
   if (!strategy) {
     return c.json({ error: `Unsupported jurisdiction: ${body.jurisdiction}` }, HttpStatusCodes.BAD_REQUEST);
   }
 
-  let candidates: Awaited<CompanyCandidate[]> = [];
+  const candidates: CompanyCandidate[] = await fetchCandidatesFromName(body, strategy);
+
+  return c.json({ candidates }, HttpStatusCodes.OK);
+};
+
+
+async function fetchCandidatesFromName(body: CompanySearchRequest, strategy: JurisdictionStrategy) {
+  let candidates: CompanyCandidate[] = [];
 
   if (body.registration_number) {
     const company = await strategy.resolveByRegistrationNumber(body.registration_number);
     if (company) {
       candidates = [{ ...company, status: "active" as const, incorporated_on: null }];
     }
-  } else if (body.company_name) {
-    candidates = await strategy.searchByName(body.company_name);
   }
 
-  return c.json({ candidates }, HttpStatusCodes.OK);
-};
+  if (body.company_name) {
+    candidates = await strategy.searchByName(body.company_name);
+  }
+  return candidates;
+}
+
 
 export const searchRouter = new OpenAPIHono().openapi(searchRoute, searchHandler);

@@ -1,5 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { SourceResultSchema, type ResolvedCompany, type DataSource } from "@tunic/models";
+
+vi.mock("../../../llm/structurers/adverse-media.js", () => ({
+  structureAdverseMedia: vi.fn().mockResolvedValue({
+    mentions: [],
+    overall_sentiment: "neutral",
+    has_adverse_signals: false,
+  }),
+}));
 import { companiesHouseSource } from "./companies-house.js";
 import { insolvencySource } from "./insolvency.js";
 import { webSearchSource } from "./webSearch.js";

@@ -1,19 +1,20 @@
 import { serve } from '@hono/node-server'
 import { OpenAPIHono } from '@hono/zod-openapi'
 import { cors } from 'hono/cors'
+import { logger as honoLogger } from 'hono/logger'
 import { notFound, onError } from 'stoker/middlewares'
 import { defaultHook } from 'stoker/openapi'
 import { healthRouter } from './router/health.js'
 import { searchRouter } from './router/search.js'
 import { assessRouter } from './router/assess.js'
-import { logger as configLogger } from 'hono/logger'
+import { logger } from './utils/logger.js'
 
 const app = new OpenAPIHono({defaultHook})
 
 
 
 
-app.use(configLogger())
+app.use(honoLogger())
 app.notFound(notFound)
 app.onError(onError)
 
@@ -38,5 +39,5 @@ serve({
   fetch: app.fetch,
   port: 3000
 }, (info) => {
-  console.log(`Server is running on http://localhost:${info.port}`)
+  logger.info("server started", { port: info.port })
 })

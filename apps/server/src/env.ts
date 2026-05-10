@@ -9,6 +9,7 @@ const envSchema = z.object({
     .default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   OPENROUTER_API_KEY: z.string(),
+  OPENROUTER_MODEL: z.string().default("google/gemini-flash-2.0"),
 });
 
 export type Env = z.infer<typeof envSchema>;
