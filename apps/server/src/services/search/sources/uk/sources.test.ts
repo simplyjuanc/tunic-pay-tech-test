@@ -1,16 +1,8 @@
-import { describe, it, expect, vi } from "vitest";
-import { SourceResultSchema, type ResolvedCompany, type DataSource } from "@tunic/models";
-
-vi.mock("../../../llm/structurers/adverse-media.js", () => ({
-  structureAdverseMedia: vi.fn().mockResolvedValue({
-    mentions: [],
-    overall_sentiment: "neutral",
-    has_adverse_signals: false,
-  }),
-}));
+import { describe, it, expect } from "vitest";
+import { SourceResultSchema, WebSearchResultSchema, type ResolvedCompany, type DataSource } from "@tunic/models";
 import { companiesHouseSource } from "./companies-house.js";
 import { insolvencySource } from "./insolvency.js";
-import { webSearchSource } from "./webSearch.js";
+import { webSearchSource } from "./web-search.js";
 import { allSources } from "./index.js";
 
 const mockCompany: ResolvedCompany = {
@@ -63,11 +55,14 @@ describe("webSearchSource", () => {
     expect(result.status).toBe("ok");
   });
 
-  it("returns neutral adverse media stub", async () => {
+  it("returns an array of raw WebSearchResults without LLM processing", async () => {
     const result = await webSearchSource.run(mockCompany);
-    const raw = result.raw as { overall_sentiment: string; has_adverse_signals: boolean };
-    expect(raw.overall_sentiment).toBe("neutral");
-    expect(raw.has_adverse_signals).toBe(false);
+    const parsed = WebSearchResultSchema.array().safeParse(result.raw);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data!.length).toBeGreaterThan(0);
+    expect(parsed.data![0]).toHaveProperty("url");
+    expect(parsed.data![0]).toHaveProperty("title");
+    expect(parsed.data![0]).toHaveProperty("snippet");
   });
 });
 

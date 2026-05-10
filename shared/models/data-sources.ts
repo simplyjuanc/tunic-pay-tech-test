@@ -17,6 +17,7 @@ export interface DataSource {
 }
 
 export interface JurisdictionStrategy {
+  sources: DataSource[]
   resolveByRegistrationNumber(n: string): Promise<ResolvedCompany | null>
   searchByName(name: string): Promise<CompanyCandidate[]>
   normalise(raw: unknown): ResolvedCompany

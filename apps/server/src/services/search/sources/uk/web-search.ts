@@ -1,5 +1,4 @@
 import type { DataSource, WebSearchResult } from "@tunic/models";
-import { structureAdverseMedia } from "../../../llm/structurers/adverse-media.js";
 
 const MOCK_RESULTS: WebSearchResult[] = [
   {
@@ -17,12 +16,7 @@ const MOCK_RESULTS: WebSearchResult[] = [
 export const webSearchSource: DataSource = {
   name: "web_search",
   timeoutMs: 8000,
-  run: async (company) => {
-    try {
-      const adverseMedia = await structureAdverseMedia(MOCK_RESULTS, company);
-      return { source: "web_search", status: "ok", raw: adverseMedia };
-    } catch {
-      return { source: "web_search", status: "error", raw: null };
-    }
+  run: async (_company) => {
+    return { source: "web_search", status: "ok", raw: MOCK_RESULTS };
   },
 };

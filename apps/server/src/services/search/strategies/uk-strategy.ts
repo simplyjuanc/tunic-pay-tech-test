@@ -1,5 +1,8 @@
 import type { JurisdictionStrategy, CompanyCandidate } from "@tunic/models";
-import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILE, CHCompanyProfileSchema } from "../sources/companies-house.mocks.js";
+import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILE, CHCompanyProfileSchema } from "../sources/uk/companies-house.mocks.js";
+import { companiesHouseSource } from "../sources/uk/companies-house.js";
+import { insolvencySource } from "../sources/uk/insolvency.js";
+import { webSearchSource } from "../sources/uk/web-search.js";
 
 function mapStatus(s: string): CompanyCandidate["status"] {
   return KNOWN_STATUSES.includes(s as (typeof KNOWN_STATUSES)[number])
@@ -17,6 +20,8 @@ function mapSearchItem(item: CHSearchItem): CompanyCandidate {
 }
 
 export const ukCompaniesSearchStrategy: JurisdictionStrategy = {
+  sources: [companiesHouseSource, insolvencySource, webSearchSource],
+
   async searchByName(_name) {
     return STUB_SEARCH_RESPONSE.items
       .map((raw) => CHSearchItemSchema.safeParse(raw))

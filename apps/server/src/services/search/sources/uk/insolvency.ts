@@ -4,7 +4,7 @@ export const insolvencySource: DataSource = {
   name: "insolvency_register",
   timeoutMs: 5000,
   run: async (company) => {
-    // Registration number "99999999" is the test handle for insolvency risk scoring in Phase 7
+    // Registration number "99999999" is the test handle for insolvency risk scoring
     const hasCase = company.registration_number === "99999999";
     return {
       source: "insolvency_register",
