@@ -1,8 +1,10 @@
 import {
   WebSearchResultSchema,
+  type CompanyProfile,
   type CompanyRiskAssessment,
   type DataSource,
   type ResolvedCompany,
+  type SourceCompleteEvent,
   type SourceResult,
   type WebSearchResult,
 } from "@tunic/models";
@@ -15,10 +17,50 @@ export async function runAssessment(
   company: ResolvedCompany,
   sources: DataSource[],
   queryId: string,
+  onSourceComplete?: (event: SourceCompleteEvent) => Promise<void>,
 ): Promise<CompanyRiskAssessment> {
-  const sourceResults = await runSources(company, sources);
+  const sourceResults = await runSources(company, sources, onSourceComplete);
+  const profile = await buildProfile(company, sources, sourceResults, queryId);
+  const risk = computeRisk(profile);
 
-  const roleMap = new Map(sources.map((src, i) => [src.role, sourceResults[i]]));
+  return {
+    query_id: queryId,
+    queried_at: new Date().toISOString(),
+    profile,
+    risk,
+    meta: buildCompletenessReport(profile, sourceResults),
+  }
+;
+}
+
+
+async function runSources(
+  company: ResolvedCompany,
+  sources: DataSource[],
+  onSourceComplete?: (event: SourceCompleteEvent) => Promise<void>,
+): Promise<SourceResult[]> {
+  return Promise.all(
+    sources.map(async (source) => {
+      let result: SourceResult;
+      try {
+        result = await Promise.race([source.run(company), resolveSourceTimeout(source)]);
+      } catch {
+        result = { source: source.name, status: "error" as const, raw: null };
+      }
+      await onSourceComplete?.({ type: "source_complete", source: source.name, status: result.status });
+      return result;
+    }),
+  );
+}
+
+
+async function buildProfile(
+  company: ResolvedCompany,
+  sources: DataSource[],
+  sourceResults: SourceResult[],
+  queryId: string,
+): Promise<CompanyRiskAssessment["profile"]> {
+  const roleMap = new Map(sources.map((source, index) => [source.role, sourceResults[index]]));
   const profileResult = roleMap.get("company_profile");
   const insolvencyResult = roleMap.get("insolvency");
   const webResult = roleMap.get("web_search");
@@ -29,63 +71,47 @@ export async function runAssessment(
     queryId,
   );
 
-  const parsedWebResults = WebSearchResultSchema.array().safeParse(webResult?.raw);
-  if (parsedWebResults.success && parsedWebResults.data.length > 0) {
-    try {
-      profile.adverse_media = await structureAdverseMedia(
-        parsedWebResults.data as WebSearchResult[],
-        company,
-        queryId,
-      );
-    } catch {
-      // adverse_media stays null; source status already reflects the outcome
-      profile.adverse_media = null;
-    }
+  return attachAdverseMedia(profile, webResult?.raw, company, queryId);
+}
+
+async function attachAdverseMedia(
+  profile: CompanyRiskAssessment["profile"],
+  webRaw: unknown,
+  company: ResolvedCompany,
+  queryId: string,
+): Promise<CompanyRiskAssessment["profile"]> {
+  const parsedWebResults = WebSearchResultSchema.array().safeParse(webRaw);
+
+  if (!parsedWebResults.success || parsedWebResults.data.length === 0) {
+    return profile;
   }
 
-  const { overall, byBlock } = scoreCompleteness(profile);
-  const risk = computeRisk(profile);
+  try {
+    return {
+      ...profile,
+      adverse_media: await structureAdverseMedia(parsedWebResults.data as WebSearchResult[], company, queryId),
+    };
+  } catch {
+    // adverse_media stays null; source status already reflects the outcome
+    return {
+      ...profile,
+      adverse_media: null,
+    };
+  }
+}
 
+function buildCompletenessReport(profile: CompanyProfile, sourceResults: SourceResult[]): CompanyRiskAssessment["meta"] {
+  const { overall, byBlock } = scoreCompleteness(profile);
   return {
-    query_id: queryId,
-    queried_at: new Date().toISOString(),
-    profile,
-    risk,
-    meta: {
-      completeness_score: overall,
-      completeness_by_block: byBlock,
-      sources: sourceResults.map((r) => ({ name: r.source, status: r.status })),
-    },
+    completeness_score: overall,
+    completeness_by_block: byBlock,
+    sources: sourceResults.map((result) => ({ name: result.source, status: result.status })),
   };
 }
 
-async function runSources(
-  company: ResolvedCompany,
-  sources: DataSource[],
-): Promise<SourceResult[]> {
-  const sourcePromises = sources.map((source) =>
-    Promise.race([
-      source.run(company),
-      resolveSourceTimeout(source),
-    ]),
-  );
-
-  const settled = await Promise.allSettled(sourcePromises);
-
-  return settled.map((result, i) => {
-    if (result.status === "fulfilled") {
-      return result.value;
-    }
-    return { source: sources[i].name, status: "error" as const, raw: null };
-  });
-}
-
-
 function resolveSourceTimeout(source: DataSource): Promise<SourceResult> {
-  return new Promise<SourceResult>((resolve) => setTimeout(
-    () => resolve({ source: source.name, status: "timeout", raw: null }),
-    source.timeoutMs
-  )
+  return new Promise<SourceResult>((resolve) =>
+    setTimeout(() => resolve({ source: source.name, status: "timeout", raw: null }), source.timeoutMs),
   );
 }
 

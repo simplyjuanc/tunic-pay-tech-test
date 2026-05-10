@@ -16,6 +16,7 @@
     "@hono/zod-openapi": "^1.4.0",
     "@openrouter/sdk": "^0.12.35",
     "@scalar/hono-api-reference": "^0.10.14",
+    "@total-typescript/shoehorn": "^0.1.2",
     "@tunic/models": "workspace:*",
     "dotenv": "^17.4.2",
     "hono": "^4.12.18",

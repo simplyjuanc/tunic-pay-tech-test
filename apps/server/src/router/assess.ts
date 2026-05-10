@@ -1,77 +1,80 @@
-import { createRoute, OpenAPIHono, type RouteHandler } from "@hono/zod-openapi";
+import { Hono } from "hono";
+import { streamSSE, type SSEStreamingApi } from "hono/streaming";
 import {
   CompanyAssessRequestSchema,
   CompanyRiskAssessmentSchema,
   type CompanyAssessRequest,
+  type CompanyRiskAssessment,
   type JurisdictionStrategy,
+  type ResolvedCompany,
+  type SourceCompleteEvent,
 } from "@tunic/models";
-import { z } from "zod";
-import * as HttpStatusCodes from "stoker/http-status-codes";
 import { getStrategy } from "../services/search/registry.js";
-import { toJsonBody } from "../utils/json-utils.js";
 import { runAssessment } from "../services/assessment/run-assessment.js";
-import { getCachedAssessment, getCachedCompany, makeCacheKey, setCachedAssessment, setCachedCompany } from "../store/store.js";
+import {
+  getCachedAssessment,
+  getCachedCompany,
+  makeCacheKey,
+  setCachedAssessment,
+  setCachedCompany,
+} from "../store/store.js";
 
-const assessRoute = createRoute({
-  tags: ["Assess"],
-  path: "/",
-  method: "post",
-  request: {
-    body: {
-      content: { "application/json": { schema: CompanyAssessRequestSchema } },
-    },
-  },
-  responses: {
-    [HttpStatusCodes.OK]: toJsonBody(CompanyRiskAssessmentSchema, "Full company risk assessment"),
-    [HttpStatusCodes.BAD_REQUEST]: toJsonBody(
-      z.object({ error: z.string() }),
-      "Unsupported jurisdiction",
-    ),
-    [HttpStatusCodes.NOT_FOUND]: toJsonBody(
-      z.object({ error: z.string() }),
-      "Company not found",
-    ),
-  },
+// OpenAPIHono actually does not support streaming events...
+export const assessRouter = new Hono().post("/", async (c) => {
+  const body = await c.req.json();
+  const parsed = CompanyAssessRequestSchema.safeParse(body);
+  if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+
+  const strategy = getStrategy(parsed.data.jurisdiction);
+  if (!strategy) {
+    return c.json({ error: `Unsupported jurisdiction: ${parsed.data.jurisdiction}` }, 400);
+  }
+
+  const { company, cacheKey } = await resolveCompany(parsed.data, strategy);
+  if (!company) {
+    return c.json({ error: `Company not found: ${parsed.data.registration_number}` }, 404);
+  }
+  if (!getCachedCompany(cacheKey)) setCachedCompany(cacheKey, company);
+
+  return streamSSE(c, (stream) => streamAssessment(stream, company, strategy, cacheKey));
 });
 
-const assessHandler: RouteHandler<typeof assessRoute> = async (c) => {
-  const body = c.req.valid("json") satisfies CompanyAssessRequest;
 
-  const strategy = getStrategy(body.jurisdiction);
-  if (!strategy) {
-    return c.json(
-      { error: `Unsupported jurisdiction: ${body.jurisdiction}` },
-      HttpStatusCodes.BAD_REQUEST,
-    );
-  }
-
-  const { company, cacheKey } = await resolveCompany(body, strategy);
-  if (!company) {
-    return c.json(
-      { error: `Company not found: ${body.registration_number}` },
-      HttpStatusCodes.NOT_FOUND,
-    );
-  }
-  if (!getCachedCompany(cacheKey)) {
-    setCachedCompany(cacheKey, company);
-  }
-
+async function streamAssessment(
+  stream: SSEStreamingApi,
+  company: ResolvedCompany,
+  strategy: JurisdictionStrategy,
+  cacheKey: string,
+) {
   const queryId = crypto.randomUUID();
-  let result = getCachedAssessment(cacheKey);
-  if (!result) {
-    result = await runAssessment(company, strategy.sources, queryId);
+  const cached = getCachedAssessment(cacheKey);
+
+  let result: CompanyRiskAssessment;
+  if (cached) {
+    result = cached;
+  } else {
+    result = await runAssessment(
+      company,
+      strategy.sources,
+      queryId,
+      (event: SourceCompleteEvent) => stream.writeSSE({ data: JSON.stringify(event) }),
+    );
     setCachedAssessment(cacheKey, result);
   }
 
-  return c.json(result, HttpStatusCodes.OK);
-};
+  const validated = CompanyRiskAssessmentSchema.safeParse(result);
+  if (!validated.success) {
+    await stream.writeSSE({ data: JSON.stringify({ type: "error", message: "Assessment validation failed" }) });
+    return;
+  }
+
+  await stream.writeSSE({ data: JSON.stringify({ type: "result", data: validated.data }) });
+  await stream.writeSSE({ data: JSON.stringify({ type: "done" }) });
+}
 
 async function resolveCompany(body: CompanyAssessRequest, strategy: JurisdictionStrategy) {
   const cacheKey = makeCacheKey(body.jurisdiction, body.registration_number);
-  const company = getCachedCompany(cacheKey)
-    ?? await strategy.resolveByRegistrationNumber(body.registration_number);
+  const company =
+    getCachedCompany(cacheKey) ?? (await strategy.resolveByRegistrationNumber(body.registration_number));
   return { company, cacheKey };
 }
-
-
-export const assessRouter = new OpenAPIHono().openapi(assessRoute, assessHandler);

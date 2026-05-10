@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { fromPartial } from "@total-typescript/shoehorn";
 import { SourceResultSchema, WebSearchResultSchema, type ResolvedCompany, type DataSource } from "@tunic/models";
 import { companiesHouseSource } from "./companies-house.js";
 import { insolvencySource } from "./insolvency.js";
@@ -78,12 +79,12 @@ describe("allSources", () => {
 
 describe("timeout helper", () => {
   it("wins the race against a slow source and returns timeout status", async () => {
-    const slowSource: DataSource = {
+    const slowSource = fromPartial<DataSource>({
       name: "slow",
       role: "company_profile",
       timeoutMs: 100,
-      run: () => new Promise((resolve) => setTimeout(resolve, 2000)) as never,
-    };
+      run: () => new Promise((resolve) => setTimeout(resolve, 2000)),
+    });
 
     const result = await Promise.race([
       slowSource.run(mockCompany),

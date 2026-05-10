@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import type { CompanyProfile, DataSource, ResolvedCompany, RiskAssessment, BlockCompleteness } from "@tunic/models";
+import { fromPartial } from "@total-typescript/shoehorn";
+import type { CompanyProfile, DataSource, ResolvedCompany, RiskAssessment, BlockCompleteness, SourceCompleteEvent } from "@tunic/models";
 
 vi.mock("./enrichment/adverse-media.js", () => ({ structureAdverseMedia: vi.fn() }));
 vi.mock("./enrichment/company-profile.js", () => ({ structureProfile: vi.fn() }));
@@ -23,21 +24,7 @@ const mockCompany: ResolvedCompany = {
   jurisdiction: "england-wales",
 };
 
-const mockProfile: CompanyProfile = {
-  company: {
-    name: "Acme Ltd",
-    registration_number: "12345678",
-    jurisdiction: "england-wales",
-    status: "active",
-    incorporated_on: "2020-01-15",
-    company_type: "ltd",
-    registered_address: "1 Example St, London",
-  },
-  directors: [],
-  recent_filings: [],
-  insolvency: { has_insolvency_history: false, cases: [] },
-  adverse_media: null,
-};
+const mockProfile = fromPartial<CompanyProfile>({ adverse_media: null });
 
 const mockByBlock: BlockCompleteness = {
   company_identity: 1,
@@ -51,13 +38,13 @@ const mockRisk: RiskAssessment = { level: "low", score: 5, factors: [] };
 
 const validWebRaw = [{ url: "https://example.com", title: "Title", snippet: "Snippet" }];
 
-function makeSource(role: DataSource["role"], raw: unknown = { ok: true }): DataSource {
-  return {
+function makeSource(role: DataSource["role"], raw: unknown = { ok: true }) {
+  return fromPartial<DataSource>({
     name: role,
     role,
     timeoutMs: 5000,
     run: vi.fn().mockResolvedValue({ source: role, status: "ok", raw }),
-  };
+  });
 }
 
 beforeEach(() => {
@@ -139,12 +126,12 @@ describe("runAssessment", () => {
   });
 
   it("records error status when source.run() rejects", async () => {
-    const sources: DataSource[] = [{
+    const sources = [fromPartial<DataSource>({
       name: "company_profile",
       role: "company_profile",
       timeoutMs: 5000,
       run: vi.fn().mockRejectedValue(new Error("network error")),
-    }];
+    })];
 
     const result = await runAssessment(mockCompany, sources, "q1");
 
@@ -154,12 +141,12 @@ describe("runAssessment", () => {
   it("records timeout status when source exceeds timeoutMs", async () => {
     vi.useFakeTimers();
 
-    const sources: DataSource[] = [{
+    const sources = [fromPartial<DataSource>({
       name: "company_profile",
       role: "company_profile",
       timeoutMs: 1000,
       run: () => new Promise(() => {}),
-    }];
+    })];
 
     const promise = runAssessment(mockCompany, sources, "q1");
     vi.advanceTimersByTime(1001);
@@ -167,5 +154,68 @@ describe("runAssessment", () => {
 
     expect(result.meta.sources[0]).toEqual({ name: "company_profile", status: "timeout" });
     vi.useRealTimers();
+  });
+});
+
+describe("onSourceComplete callback", () => {
+  it("is called once per source with type source_complete and correct status", async () => {
+    const events: SourceCompleteEvent[] = [];
+    const onSourceComplete = vi.fn(async (e: SourceCompleteEvent) => { events.push(e); });
+
+    const sources = [
+      makeSource("company_profile"),
+      makeSource("insolvency"),
+      makeSource("web_search", []),
+    ];
+
+    await runAssessment(mockCompany, sources, "q1", onSourceComplete);
+
+    expect(onSourceComplete).toHaveBeenCalledTimes(3);
+    expect(events.every((e) => e.type === "source_complete")).toBe(true);
+    expect(events.map((e) => e.source)).toEqual(
+      expect.arrayContaining(["company_profile", "insolvency", "web_search"]),
+    );
+    expect(events.every((e) => e.status === "ok")).toBe(true);
+  });
+
+  it("fires with error status when source.run() rejects", async () => {
+    const events: SourceCompleteEvent[] = [];
+    const onSourceComplete = vi.fn(async (e: SourceCompleteEvent) => { events.push(e); });
+
+    const sources = [fromPartial<DataSource>({
+      name: "company_profile",
+      role: "company_profile",
+      timeoutMs: 5000,
+      run: vi.fn().mockRejectedValue(new Error("network error")),
+    })];
+
+    await runAssessment(mockCompany, sources, "q1", onSourceComplete);
+
+    expect(events[0]).toMatchObject({ type: "source_complete", source: "company_profile", status: "error" });
+  });
+
+  it("fires with timeout status when source exceeds timeoutMs", async () => {
+    vi.useFakeTimers();
+    const events: SourceCompleteEvent[] = [];
+    const onSourceComplete = vi.fn(async (e: SourceCompleteEvent) => { events.push(e); });
+
+    const sources = [fromPartial<DataSource>({
+      name: "company_profile",
+      role: "company_profile",
+      timeoutMs: 1000,
+      run: () => new Promise(() => {}),
+    })];
+
+    const promise = runAssessment(mockCompany, sources, "q1", onSourceComplete);
+    vi.advanceTimersByTime(1001);
+    await promise;
+
+    expect(events[0]).toMatchObject({ type: "source_complete", source: "company_profile", status: "timeout" });
+    vi.useRealTimers();
+  });
+
+  it("is optional — omitting it does not throw", async () => {
+    const sources = [makeSource("company_profile")];
+    await expect(runAssessment(mockCompany, sources, "q1")).resolves.not.toThrow();
   });
 });
