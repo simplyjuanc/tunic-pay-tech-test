@@ -1,0 +1,7 @@
+{
+  "name": "tunic-pay",
+  "private": true,
+  "scripts": {
+    "build": "pnpm --filter server build"
+  }
+}

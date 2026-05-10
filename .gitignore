@@ -1,0 +1,6 @@
+.claude
+.env
+.tanstack*
+
+node_modules
+dist

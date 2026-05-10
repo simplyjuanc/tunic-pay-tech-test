@@ -1,0 +1,21 @@
+import { z } from 'zod'
+import type { ResolvedCompany, CompanyCandidate } from './company-candidate.js'
+
+export const SourceResultSchema = z.object({
+  source: z.string(),
+  status: z.enum(['ok', 'error', 'timeout', 'no_data']),
+  raw: z.record(z.unknown()).nullable(),
+})
+export type SourceResult = z.infer<typeof SourceResultSchema>
+
+export interface DataSource {
+  name: string
+  timeoutMs: number
+  run: (company: ResolvedCompany) => Promise<SourceResult>
+}
+
+export interface JurisdictionStrategy {
+  resolveByRegistrationNumber(n: string): Promise<ResolvedCompany | null>
+  searchByName(name: string): Promise<CompanyCandidate[]>
+  normalise(raw: unknown): ResolvedCompany
+}

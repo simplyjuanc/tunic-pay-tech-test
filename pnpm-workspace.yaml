@@ -1,0 +1,9 @@
+packages:
+  - 'apps/server'
+  - 'apps/.tanstack_client'
+  - 'shared/models'
+
+onlyBuiltDependencies:
+  - '@biomejs/biome'
+  - esbuild
+  - lightningcss
