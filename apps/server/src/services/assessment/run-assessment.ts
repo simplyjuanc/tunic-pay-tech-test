@@ -1,33 +1,21 @@
 import {
   WebSearchResultSchema,
-  type BlockCompleteness,
-  type CompanyProfile,
+  type CompanyRiskAssessment,
   type DataSource,
   type ResolvedCompany,
-  type RiskAssessment,
   type SourceResult,
   type WebSearchResult,
 } from "@tunic/models";
 import { scoreCompleteness } from "./score-completeness.js";
 import { computeRisk } from "./compute-risk.js";
-import { structureProfile } from "../../llm/structurers/company-profile.js";
-import { structureAdverseMedia } from "../../llm/structurers/adverse-media.js";
-
-export type AssessmentResult = {
-  profile: CompanyProfile;
-  risk: RiskAssessment;
-  meta: {
-    completeness_score: number;
-    completeness_by_block: BlockCompleteness;
-    sources: Array<{ name: string; status: SourceResult["status"] }>;
-  };
-};
+import { structureProfile } from "./enrichment/company-profile.js";
+import { structureAdverseMedia } from "./enrichment/adverse-media.js";
 
 export async function runAssessment(
   company: ResolvedCompany,
   sources: DataSource[],
   queryId: string,
-): Promise<AssessmentResult> {
+): Promise<CompanyRiskAssessment> {
   const sourceResults = await runSources(company, sources);
 
   const roleMap = new Map(sources.map((src, i) => [src.role, sourceResults[i]]));
@@ -51,6 +39,7 @@ export async function runAssessment(
       );
     } catch {
       // adverse_media stays null; source status already reflects the outcome
+      profile.adverse_media = null;
     }
   }
 
@@ -58,6 +47,8 @@ export async function runAssessment(
   const risk = computeRisk(profile);
 
   return {
+    query_id: queryId,
+    queried_at: new Date().toISOString(),
     profile,
     risk,
     meta: {

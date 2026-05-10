@@ -10,7 +10,7 @@ import { z } from "zod";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { toJsonBody } from "../utils/json-utils.js";
 import { getStrategy } from "../services/search/registry.js";
-import { makeCacheKey, setCachedCompany } from "../services/store.js";
+import { makeCacheKey, setCachedCompany } from "../store/store.js";
 
 const searchRoute = createRoute({
   tags: ["Search"],

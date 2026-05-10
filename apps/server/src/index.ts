@@ -12,8 +12,6 @@ import { logger } from './utils/logger.js'
 const app = new OpenAPIHono({defaultHook})
 
 
-
-
 app.use(honoLogger())
 app.notFound(notFound)
 app.onError(onError)

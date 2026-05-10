@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { CompanyProfile, ResolvedCompany } from "@tunic/models";
 
-vi.mock("../client.js", () => ({ callLLM: vi.fn(), MODEL: "google/gemini-flash-2.0" }));
+vi.mock("../../../llm/client.js", () => ({ callLLM: vi.fn(), MODEL: "google/gemini-flash-2.0" }));
 vi.mock("../assessment-log.js", () => ({ logLLMCall: vi.fn() }));
 
-import { callLLM } from "../client.js";
 import { structureProfile } from "./company-profile.js";
+import { callLLM } from "../../../llm/client.js";
 
 const mockCompany: ResolvedCompany = {
   company_name: "Acme Ltd",

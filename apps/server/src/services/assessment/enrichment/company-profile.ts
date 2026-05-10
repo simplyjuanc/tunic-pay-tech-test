@@ -1,6 +1,6 @@
 import { CompanyProfileSchema, type CompanyProfile, type ResolvedCompany } from "@tunic/models";
-import { buildStructureProfilePrompt } from "../prompts/company-profile.prompt.js";
-import { structureWithRetry } from "../pipeline.js";
+import { buildStructureProfilePrompt } from "./prompts/company-profile.prompt.js";
+import { structureWithRetry } from "../../../llm/pipeline.js";
 
 export async function structureProfile(
   raw: { profile: unknown; insolvency: unknown },

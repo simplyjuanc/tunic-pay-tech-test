@@ -1,13 +1,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import type { CompanyProfile, DataSource, ResolvedCompany, RiskAssessment, BlockCompleteness } from "@tunic/models";
 
-vi.mock("../../llm/structurers/company-profile.js", () => ({ structureProfile: vi.fn() }));
-vi.mock("../../llm/structurers/adverse-media.js", () => ({ structureAdverseMedia: vi.fn() }));
+vi.mock("./enrichment/adverse-media.js", () => ({ structureAdverseMedia: vi.fn() }));
+vi.mock("./enrichment/company-profile.js", () => ({ structureProfile: vi.fn() }));
 vi.mock("./score-completeness.js", () => ({ scoreCompleteness: vi.fn() }));
 vi.mock("./compute-risk.js", () => ({ computeRisk: vi.fn() }));
 
-import { structureProfile } from "../../llm/structurers/company-profile.js";
-import { structureAdverseMedia } from "../../llm/structurers/adverse-media.js";
+import { structureProfile } from "./enrichment/company-profile.js";
+import { structureAdverseMedia } from "./enrichment/adverse-media.js";
 import { scoreCompleteness } from "./score-completeness.js";
 import { computeRisk } from "./compute-risk.js";
 import { runAssessment } from "./run-assessment.js";

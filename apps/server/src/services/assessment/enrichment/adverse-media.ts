@@ -1,6 +1,6 @@
 import { AdverseMediaSchema, type AdverseMedia, type ResolvedCompany, type WebSearchResult } from "@tunic/models";
-import { buildAdverseMediaPrompt } from "../prompts/adverse-media.prompt.js";
-import { structureWithRetry } from "../pipeline.js";
+import { buildAdverseMediaPrompt } from "./prompts/adverse-media.prompt.js";
+import { structureWithRetry } from "../../../llm/pipeline.js";
 
 export async function structureAdverseMedia(
   results: WebSearchResult[],

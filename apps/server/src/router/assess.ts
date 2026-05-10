@@ -3,13 +3,14 @@ import {
   CompanyAssessRequestSchema,
   CompanyRiskAssessmentSchema,
   type CompanyAssessRequest,
+  type JurisdictionStrategy,
 } from "@tunic/models";
 import { z } from "zod";
 import * as HttpStatusCodes from "stoker/http-status-codes";
 import { getStrategy } from "../services/search/registry.js";
 import { toJsonBody } from "../utils/json-utils.js";
 import { runAssessment } from "../services/assessment/run-assessment.js";
-import { getCachedAssessment, getCachedCompany, makeCacheKey, setCachedAssessment, setCachedCompany } from "../services/store.js";
+import { getCachedAssessment, getCachedCompany, makeCacheKey, setCachedAssessment, setCachedCompany } from "../store/store.js";
 
 const assessRoute = createRoute({
   tags: ["Assess"],
@@ -44,10 +45,7 @@ const assessHandler: RouteHandler<typeof assessRoute> = async (c) => {
     );
   }
 
-  const cacheKey = makeCacheKey(body.jurisdiction, body.registration_number);
-
-  const company = getCachedCompany(cacheKey)
-    ?? await strategy.resolveByRegistrationNumber(body.registration_number);
+  const { company, cacheKey } = await resolveCompany(body, strategy);
   if (!company) {
     return c.json(
       { error: `Company not found: ${body.registration_number}` },
@@ -65,14 +63,15 @@ const assessHandler: RouteHandler<typeof assessRoute> = async (c) => {
     setCachedAssessment(cacheKey, result);
   }
 
-  return c.json(
-    {
-      query_id: queryId,
-      queried_at: new Date().toISOString(),
-      ...result,
-    },
-    HttpStatusCodes.OK,
-  );
+  return c.json(result, HttpStatusCodes.OK);
 };
+
+async function resolveCompany(body: CompanyAssessRequest, strategy: JurisdictionStrategy) {
+  const cacheKey = makeCacheKey(body.jurisdiction, body.registration_number);
+  const company = getCachedCompany(cacheKey)
+    ?? await strategy.resolveByRegistrationNumber(body.registration_number);
+  return { company, cacheKey };
+}
+
 
 export const assessRouter = new OpenAPIHono().openapi(assessRoute, assessHandler);
