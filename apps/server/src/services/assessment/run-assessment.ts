@@ -8,7 +8,6 @@ import {
   type SourceResult,
   type WebSearchResult,
 } from "@tunic/models";
-import { runSources } from "./run-sources.js";
 import { scoreCompleteness } from "./score-completeness.js";
 import { computeRisk } from "./compute-risk.js";
 import { structureProfile } from "../../llm/structurers/company-profile.js";
@@ -66,4 +65,30 @@ export async function runAssessment(
       sources: sourceResults.map((r) => ({ name: r.source, status: r.status })),
     },
   };
+}
+
+async function runSources(
+  company: ResolvedCompany,
+  sources: DataSource[],
+): Promise<SourceResult[]> {
+  const sourcePromises = sources.map((source) =>
+    Promise.race([
+      source.run(company),
+      new Promise<SourceResult>((resolve) =>
+        setTimeout(
+          () => resolve({ source: source.name, status: "timeout", raw: null }),
+          source.timeoutMs,
+        ),
+      ),
+    ]),
+  );
+
+  const settled = await Promise.allSettled(sourcePromises);
+
+  return settled.map((result, i) => {
+    if (result.status === "fulfilled") {
+      return result.value;
+    }
+    return { source: sources[i].name, status: "error" as const, raw: null };
+  });
 }

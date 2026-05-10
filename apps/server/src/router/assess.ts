@@ -9,8 +9,7 @@ import * as HttpStatusCodes from "stoker/http-status-codes";
 import { getStrategy } from "../services/search/registry.js";
 import { toJsonBody } from "../utils/json-utils.js";
 import { runAssessment } from "../services/assessment/run-assessment.js";
-import { getCachedAssessment, setCachedAssessment } from "../services/assessment/assessment-cache.js";
-import { getCachedCompany, setCachedCompany, makeCacheKey } from "../services/search/company-cache.js";
+import { getCachedAssessment, getCachedCompany, makeCacheKey, setCachedAssessment, setCachedCompany } from "../services/store.js";
 
 const assessRoute = createRoute({
   tags: ["Assess"],
