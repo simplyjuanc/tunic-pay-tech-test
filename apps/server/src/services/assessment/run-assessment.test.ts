@@ -125,6 +125,15 @@ describe("runAssessment", () => {
     expect(result.profile.adverse_media).toBeNull();
   });
 
+  it("propagates when structureProfile throws (e.g. ResponseValidationError from LLM SDK)", async () => {
+    const sdkError = new Error("ResponseValidationError: Response validation failed");
+    structureProfileMock.mockRejectedValue(sdkError);
+
+    await expect(
+      runAssessment(mockCompany, [makeSource("company_profile")], "q1"),
+    ).rejects.toThrow("ResponseValidationError");
+  });
+
   it("records error status when source.run() rejects", async () => {
     const sources = [fromPartial<DataSource>({
       name: "company_profile",

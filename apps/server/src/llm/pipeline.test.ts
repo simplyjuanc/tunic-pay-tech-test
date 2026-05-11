@@ -138,4 +138,28 @@ describe("structureWithRetry", () => {
       expect.objectContaining({ completenessScore: 0.3 }),
     );
   });
+
+  it("propagates an error thrown by callLLM on the first attempt", async () => {
+    const sdkError = new Error("ResponseValidationError: Response validation failed");
+    callLLMMock.mockRejectedValueOnce(sdkError);
+
+    await expect(
+      structureWithRetry({ ...baseOptions, parser: successParser }),
+    ).rejects.toThrow("ResponseValidationError");
+
+    expect(callLLMMock).toHaveBeenCalledOnce();
+  });
+
+  it("propagates an error thrown by callLLM on the retry attempt", async () => {
+    const sdkError = new Error("ResponseValidationError: Response validation failed");
+    callLLMMock
+      .mockResolvedValueOnce({ data: "bad", completionTokens: 20 })
+      .mockRejectedValueOnce(sdkError);
+
+    await expect(
+      structureWithRetry({ ...baseOptions, parser: failParser }),
+    ).rejects.toThrow("ResponseValidationError");
+
+    expect(callLLMMock).toHaveBeenCalledTimes(2);
+  });
 });
