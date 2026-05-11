@@ -8,6 +8,7 @@ import { healthRouter } from './router/health.js'
 import { searchRouter } from './router/search.js'
 import { assessRouter } from './router/assess.js'
 import { logger } from './utils/logger.js'
+import { Scalar } from '@scalar/hono-api-reference'
 
 const app = new OpenAPIHono({defaultHook})
 
@@ -15,6 +16,30 @@ const app = new OpenAPIHono({defaultHook})
 app.use(honoLogger())
 app.notFound(notFound)
 app.onError(onError)
+
+
+const configureOpenAPI = (app: OpenAPIHono) => {
+  app.doc("/docs", {
+    openapi: "3.0.0",
+    info: {
+      title: "Tunic Pay API",
+      version: "0.1.0",
+    },
+  });
+
+  app.get(
+    "/reference",
+    Scalar({
+      defaultHttpClient: {
+        targetKey: "js",
+        clientKey: "fetch",
+      },
+      url: "/docs",
+    }),
+  );
+}
+configureOpenAPI(app);
+
 
 // Very permissive CORS policy - use only in localhost
 app.use(

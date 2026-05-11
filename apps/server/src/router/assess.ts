@@ -27,7 +27,7 @@ export const assessRouter = new Hono().post("/", async (c) => {
   const body = await c.req.json();
   const parsed = CompanyAssessRequestSchema.safeParse(body);
   if (!parsed.success) {
-    logger.warn("assess: invalid request body", { errors: parsed.error.flatten() });
+    logger.warn("assess: invalid request body", { errors: String(parsed.error) });
     return c.json({ error: "Invalid request" }, 400);
   }
 
@@ -75,22 +75,7 @@ async function streamAssessment(
     const timer = setTimeout(() => abortController.abort(), timeoutMs);
 
     try {
-      result = await Promise.race([
-        runAssessment(
-          company,
-          strategy.sources,
-          queryId,
-          (event: SourceCompleteEvent) => {
-            logger.debug("assess: source complete", { queryId, source: event.source, status: event.status });
-            return stream.writeSSE({ data: JSON.stringify(event) });
-          },
-        ),
-        new Promise<never>((_, reject) =>
-          abortController.signal.addEventListener("abort", () =>
-            reject(new Error("timeout")),
-          ),
-        ),
-      ]);
+      result = await performCompanyAssessment({ company, strategy, queryId, stream, abortController });
     } catch (err) {
       const isTimeout = err instanceof Error && err.message === "timeout";
       if (isTimeout) {
@@ -117,7 +102,7 @@ async function streamAssessment(
 
   const validated = CompanyRiskAssessmentSchema.safeParse(result);
   if (!validated.success) {
-    logger.error("assess: result validation failed", { queryId, errors: validated.error.flatten() });
+    logger.error("assess: result validation failed", { queryId, errors: String(validated.error) });
     await stream.writeSSE({ data: JSON.stringify({ type: "error", message: "Assessment validation failed" }) });
     return;
   }
@@ -125,6 +110,31 @@ async function streamAssessment(
   logger.info("assess: sending result", { queryId });
   await stream.writeSSE({ data: JSON.stringify({ type: "result", data: validated.data }) });
   await stream.writeSSE({ data: JSON.stringify({ type: "done" }) });
+}
+
+type AssessCompanyCommand = {
+  company: ResolvedCompany;
+  strategy: JurisdictionStrategy;
+  queryId: string;
+  stream: SSEStreamingApi;
+  abortController: AbortController;
+};
+
+async function performCompanyAssessment({ company, strategy, queryId, stream, abortController }: AssessCompanyCommand): Promise<CompanyRiskAssessment> {
+  return await Promise.race([
+    runAssessment(
+      company,
+      strategy.sources,
+      queryId,
+      (event: SourceCompleteEvent) => {
+        logger.debug("assess: source complete", { queryId, source: event.source, status: event.status });
+        return stream.writeSSE({ data: JSON.stringify(event) });
+      }
+    ),
+    new Promise<never>((_, reject) => abortController.signal.addEventListener("abort", () => reject(new Error("timeout"))
+    )
+    ),
+  ]);
 }
 
 async function resolveCompany(body: CompanyAssessRequest, strategy: JurisdictionStrategy) {
