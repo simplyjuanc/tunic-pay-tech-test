@@ -41,8 +41,8 @@ describe("insolvencySource", () => {
     expect(raw.cases).toHaveLength(0);
   });
 
-  it("returns populated insolvency case for registration number '99999999'", async () => {
-    const result = await insolvencySource.run({ ...mockCompany, registration_number: "99999999" });
+  it("returns populated insolvency case for TECH INNOVATIONS PLC (16789012)", async () => {
+    const result = await insolvencySource.run({ ...mockCompany, registration_number: "16789012" });
     const raw = result.raw as { has_insolvency_history: boolean; cases: unknown[] };
     expect(raw.has_insolvency_history).toBe(true);
     expect(raw.cases).toHaveLength(1);

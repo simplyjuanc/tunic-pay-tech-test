@@ -1,5 +1,5 @@
 import type { JurisdictionStrategy, CompanyCandidate } from "@tunic/models";
-import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILE, CHCompanyProfileSchema } from "../sources/uk/companies-house.mocks.js";
+import { KNOWN_STATUSES, type CHSearchItem, STUB_SEARCH_RESPONSE, CHSearchItemSchema, STUB_COMPANY_PROFILES, CHCompanyProfileSchema } from "../sources/uk/companies-house.mocks.js";
 import { companiesHouseSource } from "../sources/uk/companies-house.js";
 import { insolvencySource } from "../sources/uk/insolvency.js";
 import { webSearchSource } from "../sources/uk/web-search.js";
@@ -30,8 +30,9 @@ export const ukSearchStrategy: JurisdictionStrategy = {
   },
 
   async resolveByRegistrationNumber(n) {
-    if (n !== "14582362") return null; // Only stubbed company resolves to a profile
-    return ukSearchStrategy.normalise(STUB_COMPANY_PROFILE);
+    const profile = STUB_COMPANY_PROFILES[n];
+    if (!profile) return null;
+    return ukSearchStrategy.normalise(profile);
   },
 
   normalise(raw) {

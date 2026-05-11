@@ -94,6 +94,36 @@ export const STUB_COMPANY_PROFILE: CHCompanyProfile = {
   },
 };
 
+export const STUB_COMPANY_PROFILES: Record<string, CHCompanyProfile> = {
+  "14582362": STUB_COMPANY_PROFILE,
+  "15234567": {
+    company_name: "ACME CORP LTD",
+    company_number: "15234567",
+    company_status: "active",
+    company_type: "ltd",
+    jurisdiction: "england-wales",
+    date_of_creation: "2022-06-20",
+    registered_office_address: {
+      address_line_1: "10 Downing Street",
+      locality: "London",
+      postal_code: "SW1A 2AA",
+    },
+  },
+  "16789012": {
+    company_name: "TECH INNOVATIONS PLC",
+    company_number: "16789012",
+    company_status: "active",
+    company_type: "plc",
+    jurisdiction: "england-wales",
+    date_of_creation: "2021-03-10",
+    registered_office_address: {
+      address_line_1: "Silicon Valley House, 123 Tech Road",
+      locality: "Manchester",
+      postal_code: "M1 1AD",
+    },
+  },
+};
+
 export const KNOWN_STATUSES = ["active", "dissolved", "liquidation"] as const;
 
 export const STUB_OFFICERS = {
