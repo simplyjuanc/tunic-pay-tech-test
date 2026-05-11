@@ -14,7 +14,7 @@ export function SearchForm({ onSelect, disabled }: Props) {
   const [regNum, setRegNum] = useState('')
   const { loading, candidates, error, search, setCandidates } = useCompanySearch()
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!name.trim() && !regNum.trim()) return
 

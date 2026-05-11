@@ -1,20 +1,14 @@
-import type { CompanyRiskAssessment, SourceCompleteEvent } from '@tunic/models'
+import type { AssessmentState } from '../hooks/useAssessment'
 import { LoadingStages } from './LoadingStages'
 import { ResultCard } from './ResultCard'
 
 interface Props {
-  phase: 'loading' | 'done'
-  sources: Record<string, SourceCompleteEvent>
-  result?: CompanyRiskAssessment
+  state: AssessmentState
   onReset: () => void
 }
 
-export function AssessmentView({ phase, sources, result, onReset }: Props) {
-  if (phase === 'loading') {
-    return <LoadingStages sources={sources} />
-  }
-  if (phase === 'done' && result) {
-    return <ResultCard assessment={result} onReset={onReset} />
-  }
+export function AssessmentView({ state, onReset }: Props) {
+  if (state.status === 'loading') return <LoadingStages stages={state.stages} />
+  if (state.status === 'done') return <ResultCard assessment={state.result} onReset={onReset} />
   return null
 }

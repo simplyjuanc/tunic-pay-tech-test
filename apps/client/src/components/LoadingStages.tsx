@@ -3,7 +3,7 @@ import type { SourceCompleteEvent } from '@tunic/models'
 import { SOURCE_LABELS } from './result/badges'
 
 interface Props {
-  sources: Record<string, SourceCompleteEvent>
+  stages: SourceCompleteEvent[]
 }
 
 const SOURCE_ORDER = ['companies_house', 'insolvency_register', 'web_search']
@@ -39,7 +39,8 @@ function SourceRow({ name, event }: { name: string; event?: SourceCompleteEvent 
   )
 }
 
-export function LoadingStages({ sources }: Props) {
+export function LoadingStages({ stages }: Props) {
+  const sources: Record<string, SourceCompleteEvent> = Object.fromEntries(stages.map((e) => [e.source, e]))
   return (
     <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
       <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-4">
