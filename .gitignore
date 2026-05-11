@@ -1,6 +1,6 @@
 .claude
 .env
-.tanstack*
+.DS_Store
 
 node_modules
 dist
